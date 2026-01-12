@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mental Health Analytics Dashboard</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #111111;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --card: #ffffff;
+      --shadow: 0 1px 2px rgba(0,0,0,0.06);
+      --radius: 14px;
+      --pad: 18px;
+      --max: 1200px;
+    }
+
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .container {
+      max-width: var(--max);
+      margin: 28px auto;
+      padding: 0 18px;
+    }
+
+    h1 { margin: 0 0 18px 0; font-size: 44px; letter-spacing: -0.02em; }
+    h2 { margin: 0 0 10px 0; font-size: 28px; letter-spacing: -0.02em; }
+    h3 { margin: 0 0 10px 0; font-size: 22px; letter-spacing: -0.01em; }
+    .muted { color: var(--muted); font-size: 14px; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: var(--pad);
+      margin-bottom: 18px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+    }
+
+    .grid-1 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    .kpi {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      background: #fafafa;
+    }
+    .kpi .label { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+    .kpi .value { font-size: 26px; font-weight: 700; }
+    .kpi .sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: end;
+    }
+    label { font-size: 14px; }
+    select, input {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      min-width: 180px;
+      background: #fff;
+    }
+    input[type="number"] { min-width: 140px; }
+    button {
+      padding: 9px 14px;
+      border-radius: 12px;
+      border: 1px solid #111;
+      background: #111;
+      color: #fff;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #fff;
+      color: #111;
+      border: 1px solid var(--border);
+    }
+    a { color: #2563eb; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .chart-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding-top: 8px;
+    }
+    .chart-wrap img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #fff;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      font-size: 14px;
+    }
+    th, td {
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    th { font-weight: 700; background: #fafafa; }
+
+    .pill {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fafafa;
+      color: #111;
+      font-size: 12px;
+      margin-right: 6px;
+      margin-top: 6px;
+    }
+
+    code { background: #f3f4f6; padding: 2px 6px; border-radius: 8px; }
+
+    @media (max-width: 920px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .kpi-row { grid-template-columns: 1fr; }
+      h1 { font-size: 34px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>Mental Health Analytics Dashboard</h1>
+
+    <!-- Filters -->
+    <div class="card">
+      <h2 style="margin-top:0;">Filters</h2>
+      <div class="filters">
+        <div>
+          <label for="country">Country</label><br/>
+          <select id="country">
+            <option value="">All</option>
+            {% for c in countries %}
+              <option value="{{ c }}" {% if active.country == c %}selected{% endif %}>{{ c }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="occupation">Occupation</label><br/>
+          <select id="occupation">
+            <option value="">All</option>
+            {% for o in occupations %}
+              <option value="{{ o }}" {% if active.occupation == o %}selected{% endif %}>{{ o }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="gender">Gender</label><br/>
+          <select id="gender">
+            <option value="">All</option>
+            {% for g in genders %}
+              <option value="{{ g }}" {% if active.gender == g %}selected{% endif %}>{{ g }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <button id="applyBtn">Apply</button>
+          <a href="/dashboard" style="margin-left:10px;">Reset</a>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <span class="pill" id="cohortN">Cohort N: —</span>
+        <span class="pill" id="overallRate">Treatment rate: —</span>
+        <a id="downloadCohort" href="#" class="pill">Download cohort CSV</a>
+      </div>
+    </div>
+
+    <!-- Key Insights -->
+    <div class="card">
+      <h2 style="margin-top:0;">Key Insights</h2>
+      <div id="insights">
+        {{ insights_html|safe }}
+      </div>
+
+      <div class="toolbar">
+        <span class="muted">APIs:</span>
+        <a href="/api/kpis" target="_blank">/api/kpis</a>
+        <a href="/api/impact/family_history" target="_blank">/api/impact/family_history</a>
+        <a href="/api/impact/occupation_odds" target="_blank">/api/impact/occupation_odds</a>
+        <a href="/api/top_segments" target="_blank">/api/top_segments</a>
+        <a href="/api/data_quality" target="_blank">/api/data_quality</a>
+      </div>
+    </div>
+
+    <!-- Impact Stats -->
+    <div class="card">
+      <h2 style="margin-top:0;">Impactful Stats: Family History ↔ Treatment</h2>
+      <div class="muted" id="impactNote">Loading…</div>
+
+      <div class="kpi-row" style="margin-top:12px; grid-template-columns: 1fr 1fr 1fr 1fr;">
+        <div class="kpi">
+          <div class="label">Risk Difference</div>
+          <div class="value" id="impactRD">—</div>
+          <div class="sub">percentage-point gap (Yes − No)</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Risk Ratio</div>
+          <div class="value" id="impactRR">—</div>
+          <div class="sub">relative risk (Yes / No)</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Odds Ratio</div>
+          <div class="value" id="impactOR">—</div>
+          <div class="sub">OR with 95% CI</div>
+        </div>
+        <div class="kpi">
+          <div class="label">p-value (Chi-square)</div>
+          <div class="value" id="impactP">—</div>
+          <div class="sub">association test</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="grid-2">
+      <div class="card">
+        <h2 style="margin-top:0;">Family History</h2>
+        <div class="toolbar">
+          <a id="downloadFamilyHistory" href="#" class="pill">Download CSV</a>
+        </div>
+        <div class="chart-wrap">
+          <img id="imgFamilyHistory" src="" alt="Treatment by Family History">
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;">Growing Stress</h2>
+        <div class="toolbar">
+          <a id="downloadStress" href="#" class="pill">Download CSV</a>
+        </div>
+        <div class="chart-wrap">
+          <img id="imgStress" src="" alt="Treatment by Growing Stress">
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-1">
+      <div class="card">
+        <h2 style="margin-top:0;">Mood Swings</h2>
+        <div class="toolbar">
+          <a id="downloadMood" href="#" class="pill">Download CSV</a>
+        </div>
+        <div class="chart-wrap">
+          <img id="imgMood" src="" alt="Treatment by Mood Swings">
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;">Days Indoors × Growing Stress (Heatmap)</h2>
+        <div class="toolbar">
+          <a id="downloadHeatmap" href="#" class="pill">Download CSV</a>
+        </div>
+        <div class="chart-wrap">
+          <img id="imgHeatmap" src="" alt="Heatmap Days Indoors x Stress">
+        </div>
+      </div>
+    </div>
+
+    <!-- NEW: Occupation Odds Ratio Table -->
+    <div class="card">
+      <h2 style="margin-top:0;">Top Occupations by Odds Ratio (vs rest of cohort)</h2>
+      <div class="muted">
+        Each occupation is compared against <b>everyone else</b> in the filtered cohort (2×2 table).
+        Uses Haldane-Anscombe correction for stable OR + CI. Includes Fisher and Chi-square p-values.
+      </div>
+
+      <div class="toolbar">
+        <div>
+          <label for="orMinN">Min N</label><br/>
+          <input id="orMinN" type="number" value="500" min="10" step="10" />
+        </div>
+        <div>
+          <label for="orLimit">Limit</label><br/>
+          <input id="orLimit" type="number" value="15" min="1" max="200" />
+        </div>
+        <div>
+          <label for="orSort">Sort</label><br/>
+          <select id="orSort">
+            <option value="abs_log_or_desc" selected>Biggest effect (|log OR|)</option>
+            <option value="or_desc">Highest OR</option>
+            <option value="or_asc">Lowest OR</option>
+            <option value="p_asc">Smallest p-value (Fisher)</option>
+          </select>
+        </div>
+        <div>
+          <button id="refreshORBtn" class="secondary">Refresh</button>
+        </div>
+        <div class="muted" id="orStatus"></div>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Occupation</th>
+            <th>N</th>
+            <th>Treatment Rate</th>
+            <th>OR (95% CI)</th>
+            <th>RD vs Rest</th>
+            <th>Fisher p</th>
+            <th>Chi2 p</th>
+          </tr>
+        </thead>
+        <tbody id="orBody">
+          <tr><td colspan="7" class="muted">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Data Quality -->
+    <div class="card">
+      <h2 style="margin-top:0;">Data Quality</h2>
+      <div class="muted" id="dqSummary">Loading…</div>
+
+      <div class="grid-2" style="margin-top:12px;">
+        <div>
+          <h3>Missingness</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Column</th>
+                <th>Missing N</th>
+                <th>Missing %</th>
+              </tr>
+            </thead>
+            <tbody id="dqMissingBody">
+              <tr><td colspan="3" class="muted">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div>
+          <h3>Distinct counts</h3>
+          <table>
+            <thead>
+              <tr>
+                <th>Column</th>
+                <th>Distinct N</th>
+              </tr>
+            </thead>
+            <tbody id="dqDistinctBody">
+              <tr><td colspan="2" class="muted">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    function fmtInt(x) {
+      if (x === null || x === undefined) return "—";
+      return Number(x).toLocaleString();
+    }
+
+    function fmtPct(x) {
+      if (x === null || x === undefined || Number.isNaN(x)) return "—";
+      return `${Number(x).toFixed(2)}%`;
+    }
+
+    function fmtP(x) {
+      if (x === null || x === undefined || Number.isNaN(x)) return "—";
+      const n = Number(x);
+      return (n < 0.0001) ? n.toExponential(2) : n.toFixed(4);
+    }
+
+    function getQueryParams() {
+      return {
+        country: document.getElementById("country").value || "",
+        occupation: document.getElementById("occupation").value || "",
+        gender: document.getElementById("gender").value || "",
+      };
+    }
+
+    function buildQueryString(params) {
+      const usp = new URLSearchParams();
+      for (const [k, v] of Object.entries(params)) {
+        if (v !== null && v !== undefined && String(v).trim() !== "") {
+          usp.set(k, v);
+        }
+      }
+      return usp.toString();
+    }
+
+    function withCacheBuster(url) {
+      const sep = url.includes("?") ? "&" : "?";
+      return `${url}${sep}_ts=${Date.now()}`;
+    }
+
+    async function loadKpis() {
+      const filters = getQueryParams();
+      const qs = buildQueryString(filters);
+
+      const res = await fetch(`/api/kpis?${qs}`);
+      const kpis = await res.json();
+
+      window.__overallRatePct = kpis.treatment_rate_pct;
+
+      document.getElementById("cohortN").textContent = `Cohort N: ${fmtInt(kpis.n)}`;
+      document.getElementById("overallRate").textContent = `Treatment rate: ${fmtPct(kpis.treatment_rate_pct)}`;
+
+      document.getElementById("downloadCohort").href = `/api/download?dataset=cohort&limit=50000&${qs}`;
+    }
+
+    async function loadImpactStats() {
+      const filters = getQueryParams();
+      const qs = buildQueryString(filters);
+
+      try {
+        const res = await fetch(`/api/impact/family_history?${qs}`);
+        if (!res.ok) throw new Error(`Impact API failed (${res.status})`);
+        const data = await res.json();
+
+        const rd = data.effects?.risk_difference_pp;
+        const rr = data.effects?.risk_ratio;
+        const orv = data.effects?.odds_ratio;
+        const ci = data.effects?.odds_ratio_ci95;
+        const p = data.tests?.chi2_p;
+
+        document.getElementById("impactRD").textContent = (rd === null || rd === undefined) ? "—" : `${rd.toFixed(2)} pp`;
+        document.getElementById("impactRR").textContent = (rr === null || rr === undefined) ? "—" : rr.toFixed(2);
+
+        if (orv !== null && orv !== undefined) {
+          let ciText = "";
+          if (ci?.lower && ci?.upper) ciText = ` (95% CI ${ci.lower.toFixed(2)}–${ci.upper.toFixed(2)})`;
+          document.getElementById("impactOR").textContent = `${orv.toFixed(2)}${ciText}`;
+        } else {
+          document.getElementById("impactOR").textContent = "—";
+        }
+
+        document.getElementById("impactP").textContent = fmtP(p);
+
+      } catch (err) {
+        document.getElementById("impactRD").textContent = "—";
+        document.getElementById("impactRR").textContent = "—";
+        document.getElementById("impactOR").textContent = "—";
+        document.getElementById("impactP").textContent = "—";
+      }
+    }
+
+    function loadCharts() {
+      const filters = getQueryParams();
+      const qs = buildQueryString(filters);
+
+      document.getElementById("imgFamilyHistory").src = withCacheBuster(`/plot/family_history.png?${qs}`);
+      document.getElementById("imgStress").src = withCacheBuster(`/plot/growing_stress.png?${qs}`);
+      document.getElementById("imgMood").src = withCacheBuster(`/plot/mood_swings.png?${qs}`);
+      document.getElementById("imgHeatmap").src = withCacheBuster(`/plot/heatmap_days_indoors_x_stress.png?${qs}`);
+
+      document.getElementById("downloadFamilyHistory").href = `/api/download?dataset=family_history&${qs}`;
+      document.getElementById("downloadStress").href = `/api/download?dataset=growing_stress&${qs}`;
+      document.getElementById("downloadMood").href = `/api/download?dataset=mood_swings&${qs}`;
+      document.getElementById("downloadHeatmap").href = `/api/download?dataset=heatmap&${qs}`;
+    }
+
+    async function loadOccupationOdds() {
+      const filters = getQueryParams();
+      const qs = buildQueryString(filters);
+
+      const minN = document.getElementById("orMinN").value || 500;
+      const limit = document.getElementById("orLimit").value || 15;
+      const sort = document.getElementById("orSort").value || "abs_log_or_desc";
+
+      const status = document.getElementById("orStatus");
+      const body = document.getElementById("orBody");
+
+      status.textContent = "Loading…";
+      body.innerHTML = `<tr><td colspan="7" class="muted">Loading…</td></tr>`;
+
+      try {
+        const url = `/api/impact/occupation_odds?min_n=${encodeURIComponent(minN)}&limit=${encodeURIComponent(limit)}&sort=${encodeURIComponent(sort)}&${qs}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`OR API failed (${res.status})`);
+        const data = await res.json();
+
+        if (!data.rows || data.rows.length === 0) {
+          body.innerHTML = `<tr><td colspan="7" class="muted">No occupations meet min_n=${minN}.</td></tr>`;
+          status.textContent = "No rows.";
+          return;
+        }
+
+        body.innerHTML = data.rows.map(r => {
+          const ci = r.odds_ratio_ci95;
+          const ciText = (ci?.lower && ci?.upper)
+            ? `${r.odds_ratio.toFixed(2)} (${ci.lower.toFixed(2)}–${ci.upper.toFixed(2)})`
+            : r.odds_ratio.toFixed(2);
+
+          const rdText = (r.rd_pp_vs_rest === null || r.rd_pp_vs_rest === undefined)
+            ? "—"
+            : `${r.rd_pp_vs_rest >= 0 ? "+" : ""}${r.rd_pp_vs_rest.toFixed(2)} pp`;
+
+          return `
+            <tr>
+              <td>${r.occupation}</td>
+              <td>${fmtInt(r.n)}</td>
+              <td>${fmtPct(r.treatment_rate_pct)}</td>
+              <td>${ciText}</td>
+              <td>${rdText}</td>
+              <td>${fmtP(r.fisher_p)}</td>
+              <td>${fmtP(r.chi2_p)}</td>
+            </tr>
+          `;
+        }).join("");
+
+        status.textContent = `Showing ${data.rows.length} occupations (min_n=${minN}, limit=${limit}, sort=${sort}).`;
+
+      } catch (err) {
+        body.innerHTML = `<tr><td colspan="7" class="muted">Error loading OR table.</td></tr>`;
+        status.textContent = "Error.";
+      }
+    }
+
+    async function loadDataQuality() {
+      const filters = getQueryParams();
+      const qs = buildQueryString(filters);
+
+      const dqSummary = document.getElementById("dqSummary");
+      const missBody = document.getElementById("dqMissingBody");
+      const distBody = document.getElementById("dqDistinctBody");
+
+      dqSummary.textContent = "Loading…";
+      missBody.innerHTML = `<tr><td colspan="3" class="muted">Loading…</td></tr>`;
+      distBody.innerHTML = `<tr><td colspan="2" class="muted">Loading…</td></tr>`;
+
+      try {
+        const res = await fetch(`/api/data_quality?${qs}`);
+        if (!res.ok) throw new Error(`DQ API failed (${res.status})`);
+        const data = await res.json();
+
+        dqSummary.textContent = `N=${fmtInt(data.n)} | ts range: ${data.min_ts ?? "—"} → ${data.max_ts ?? "—"}`;
+
+        missBody.innerHTML = (data.missing || []).map(r => `
+          <tr>
+            <td>${r.column}</td>
+            <td>${fmtInt(r.missing_n)}</td>
+            <td>${r.missing_pct === null || r.missing_pct === undefined ? "—" : `${Number(r.missing_pct).toFixed(2)}%`}</td>
+          </tr>
+        `).join("");
+
+        distBody.innerHTML = (data.distinct || []).map(r => `
+          <tr>
+            <td>${r.column}</td>
+            <td>${fmtInt(r.distinct_n)}</td>
+          </tr>
+        `).join("");
+
+      } catch (err) {
+        dqSummary.textContent = "Error loading data quality.";
+        missBody.innerHTML = `<tr><td colspan="3" class="muted">Error.</td></tr>`;
+        distBody.innerHTML = `<tr><td colspan="2" class="muted">Error.</td></tr>`;
+      }
+    }
+
+    document.getElementById("applyBtn").addEventListener("click", () => {
+      const params = getQueryParams();
+      const qs = buildQueryString(params);
+      window.location.href = qs ? `/dashboard?${qs}` : "/dashboard";
+    });
+
+    document.getElementById("refreshORBtn").addEventListener("click", () => {
+      loadOccupationOdds();
+    });
+
+    (async function init() {
+      await loadKpis();
+      loadCharts();
+      loadImpactStats();
+      loadOccupationOdds();
+      loadDataQuality();
+    })();
+  </script>
+</body>
+</html>

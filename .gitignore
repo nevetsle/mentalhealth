@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Mac
+.DS_Store
+
+# Secrets
+.env
+
+# Local outputs / caches
+charts/
+*.png
+*.log
+
+# Data (don’t commit raw datasets)
+data/
+*.csv
